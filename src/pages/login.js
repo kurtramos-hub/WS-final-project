@@ -37,7 +37,7 @@ export default function LoginPage() {
       setMessage({ type: 'error', text: res.data.error || 'Login failed.' });
       return;
     }
-    router.push('/');
+    router.push(res.data.user.role === 'admin' ? '/admin' : '/');
   }
 
   return (

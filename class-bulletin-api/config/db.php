@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-const DB_HOST = 'postgresql://neondb_owner:npg_YuwStPmd9FI1@ep-patient-shadow-bev7ke0m-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+const DB_HOST = 'ep-patient-shadow-bev7ke0m.c-9.us-east-2.aws.neon.tech';
 const DB_PORT = '5432';
-const DB_NAME = 'ws-final-project';
-const DB_USER = 'root';
-const DB_PASS = '';
+const DB_NAME = 'neondb';
+const DB_USER = 'neondb_owner';
+const DB_PASS = 'npg_mEUGsH5vCPc6';
 
 function get_db(): PDO
 {
@@ -14,7 +14,8 @@ function get_db(): PDO
         return $pdo;
     }
 
-    $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;sslmode=require', DB_HOST, DB_PORT, DB_NAME);
+    $endpoint = explode('.', DB_HOST)[0];
+    $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s;sslmode=require;options='endpoint=%s'", DB_HOST, DB_PORT, DB_NAME, $endpoint);
 
     $pdo = new PDO($dsn, DB_USER, DB_PASS, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

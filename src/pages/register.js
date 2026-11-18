@@ -6,7 +6,9 @@ import { api } from '../lib/api';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({
+    name: '', email: '', password: '', confirmPassword: '', role: 'student',
+  });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,8 +41,8 @@ export default function RegisterPage() {
       setMessage(res.data.error || 'Sign up failed.');
       return;
     }
-    sessionStorage.setItem('registered', '1');
-    router.push('/login');
+    // The account is created and logged in. Send each role to its own page.
+    router.push(res.data.user.role === 'admin' ? '/admin' : '/');
   }
 
   const field = (name, label, type = 'text', autoComplete) => (
@@ -54,11 +56,27 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Sign up as a student to read and comment on announcements."
+      subtitle="Join Class Bulletin as a student or an admin."
       footer={<>Already have an account? <Link href="/login">Log in</Link></>}
     >
       <form onSubmit={handleSubmit} noValidate>
         {message && <div className="alert error" role="alert">{message}</div>}
+
+        <div className={`field ${errors.role ? 'invalid' : ''}`}>
+          <label htmlFor="role">Register as</label>
+          <select
+            id="role"
+            name="role"
+            value={form.role}
+            onChange={update}
+            style={{ width: '100%', padding: '.7rem .8rem', font: 'inherit', color: 'inherit', background: '#fff', border: '1.5px solid var(--line)', borderRadius: 6 }}
+          >
+            <option value="student">Student</option>
+            <option value="admin">Admin</option>
+          </select>
+          {errors.role && <p className="field-error">{errors.role}</p>}
+        </div>
+
         {field('name', 'Full name', 'text', 'name')}
         {field('email', 'Email', 'email', 'email')}
         {field('password', 'Password', 'password', 'new-password')}
