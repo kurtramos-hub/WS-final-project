@@ -1,32 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
 
+// Landing point after login: send each role to its own side.
 export default function Home() {
   const router = useRouter();
-  const [user, setUser] = useState(null);
 
   useEffect(() => {
     api('/auth/me.php').then((res) => {
-      if (res.ok) setUser(res.data.user);
-      else router.replace('/login');
+      if (!res.ok) router.replace('/login');
+      else router.replace(res.data.user.role === 'admin' ? '/admin' : '/student');
     });
   }, [router]);
 
-  async function logout() {
-    await api('/auth/logout.php', { method: 'POST' });
-    router.replace('/login');
-  }
-
-  if (!user) return null;
-
-  return (
-    <main className="home">
-      <div>
-        <h1>Welcome, {user.name}</h1>
-        <p>You are logged in as {user.role}. The announcement feed comes next.</p>
-        <button className="btn" onClick={logout}>Log out</button>
-      </div>
-    </main>
-  );
+  return null;
 }

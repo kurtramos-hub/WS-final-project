@@ -97,3 +97,60 @@ function read_id(array $data = []): int
     }
     return $id;
 }
+
+// Validates and sanitizes comment text. Sends a 422 if anything is wrong.
+function clean_comment_input(array $data): string
+{
+    $content = is_string($data['comment'] ?? null) ? $data['comment'] : ($data['content'] ?? '');
+    $content = is_string($content) ? trim(strip_tags($content)) : '';
+
+    if (mb_strlen($content) < 1 || mb_strlen($content) > 500) {
+        json_response(422, ['error' => 'Comment must be 1 to 500 characters.']);
+    }
+    return $content;
+}
+
+// Reads the announcement id (post_id) from the JSON body or the query string.
+function read_post_id(array $data): int
+{
+    $id = filter_var($data['post_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false || $id === null) {
+        json_response(400, ['error' => 'Invalid announcement id.']);
+    }
+    return $id;
+}
+
+// Reads a positive integer comment id from the JSON body.
+function read_comment_id(array $data): int
+{
+    $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false || $id === null) {
+        json_response(400, ['error' => 'Invalid comment id.']);
+    }
+    return $id;
+}
+
+// Shapes one comment row for the frontend. "mine" tells the UI to show Edit/Delete.
+function format_comment(array $row, int $currentUserId): array
+{
+    return [
+        'id'         => (int) $row['id'],
+        'content'    => $row['content'],
+        'author'     => $row['author'],
+        'created_at' => $row['created_at'],
+        'mine'       => (int) $row['user_id'] === $currentUserId,
+    ];
+}
+
+function find_comment(int $id, int $currentUserId): ?array
+{
+    $stmt = get_db()->prepare(
+        'SELECT c.id, c.user_id, c.comment AS content, c.created_at, u.name AS author
+         FROM comments c
+         JOIN users u ON u.id = c.user_id
+         WHERE c.id = :id'
+    );
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch();
+    return $row ? format_comment($row, $currentUserId) : null;
+}
