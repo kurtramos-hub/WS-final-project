@@ -1,0 +1,47 @@
+.dialog {
+  border: 0; padding: 0; background: transparent; color: var(--ink);
+  max-width: none; width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem); margin: auto; overflow: visible;
+}
+.dialog::backdrop { background: rgba(18, 30, 36, 0.62); backdrop-filter: blur(2px); }
+
+.panel {
+  background: #fff; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  max-height: calc(100vh - 2rem); display: flex; flex-direction: column; overflow: hidden;
+  animation: pop 0.18s ease-out;
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+
+.header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid var(--line);
+}
+.title { font-family: var(--font-display), sans-serif; font-size: 1.5rem; line-height: 1.2; margin: 0.55rem 0 0.35rem; letter-spacing: -0.02em; }
+.meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.close {
+  flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  font-size: 1.3rem; line-height: 1; cursor: pointer;
+}
+.close:hover { border-color: var(--board); }
+.close:focus-visible { outline: 3px solid rgba(36, 66, 74, 0.45); outline-offset: 2px; }
+
+.body { padding: 1.25rem 1.5rem 1.5rem; overflow-y: auto; }
+.content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+.badge { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; }
+.Academic { background: #dcefee; color: #135a55; }
+.Events { background: #dbe8f7; color: #1d4f8a; }
+.Deadlines { background: #fdeccb; color: #8a5300; }
+.Urgent { background: #fbe0dd; color: #a3221a; }
+.General { background: #e8ecef; color: #3f4d55; }
+
+@media (max-width: 520px) {
+  .header, .body { padding-left: 1rem; padding-right: 1rem; }
+  .title { font-size: 1.25rem; }
+}

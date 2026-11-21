@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import StudentLayout from '../../components/StudentLayout';
-import Comments from '../../components/Comments';
+import AnnouncementModal from '../../components/AnnouncementModal';
 import { api } from '../../lib/api';
 import styles from '../../styles/student.module.css';
 
@@ -44,6 +44,9 @@ function Feed() {
   const urgent = posts ? posts.filter((p) => p.category === 'Urgent').length : 0;
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const thisWeek = posts ? posts.filter((p) => parseDate(p.created_at).getTime() >= weekAgo).length : 0;
+
+  // The announcement shown in the floating window (kept in sync with the list)
+  const openPost = posts && openId !== null ? posts.find((p) => p.id === openId) : null;
 
   return (
     <>
@@ -97,46 +100,38 @@ function Feed() {
                 </p>
               </div>
             ) : (
-              visible.map((p) => {
-                const open = openId === p.id;
-                return (
-                  <article key={p.id} className={styles.post}>
-                    <button
-                      className={styles.postHead}
-                      onClick={() => setOpenId(open ? null : p.id)}
-                      aria-expanded={open}
-                    >
-                      <span>
-                        <span className={styles.postTitle}>{p.title}</span>
-                        <span className={styles.muted}>by {p.author}</span>
+              visible.map((p) => (
+                // The whole card opens the announcement; the button inside keeps it keyboard friendly.
+                <article key={p.id} className={styles.post} onClick={() => setOpenId(p.id)}>
+                  <button type="button" className={styles.postHead} aria-haspopup="dialog">
+                    <span>
+                      <span className={styles.postTitle}>{p.title}</span>
+                      <span className={styles.muted}>by {p.author}</span>
+                    </span>
+                    <span className={styles.side}>
+                      <span className={`${styles.badge} ${styles[p.category] || ''}`}>{p.category}</span>
+                      <span className={styles.muted}>{formatDate(p.created_at)}</span>
+                      <span className={styles.muted}>
+                        {p.comment_count} {p.comment_count === 1 ? 'comment' : 'comments'}
                       </span>
-                      <span className={styles.side}>
-                        <span className={`${styles.badge} ${styles[p.category] || ''}`}>{p.category}</span>
-                        <span className={styles.muted}>{formatDate(p.created_at)}</span>
-                        <span className={styles.muted}>
-                          {p.comment_count} {p.comment_count === 1 ? 'comment' : 'comments'}
-                        </span>
-                      </span>
-                    </button>
-                    {open ? (
-                      <div className={styles.postBody}>
-                        <p>{p.content}</p>
-                        <Comments
-                          postId={p.id}
-                          onCountChange={(n) =>
-                            setPosts((list) => list.map((x) => (x.id === p.id ? { ...x, comment_count: n } : x)))
-                          }
-                        />
-                      </div>
-                    ) : (
-                      <p className={styles.preview}>{p.content}</p>
-                    )}
-                  </article>
-                );
-              })
+                    </span>
+                  </button>
+                  <p className={styles.preview}>{p.content}</p>
+                </article>
+              ))
             )}
           </div>
         </>
+      )}
+
+      {openPost && (
+        <AnnouncementModal
+          post={openPost}
+          onClose={() => setOpenId(null)}
+          onCountChange={(n) =>
+            setPosts((list) => list.map((x) => (x.id === openPost.id ? { ...x, comment_count: n } : x)))
+          }
+        />
       )}
     </>
   );

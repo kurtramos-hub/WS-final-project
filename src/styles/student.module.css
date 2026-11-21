@@ -140,3 +140,13 @@
 .primary:focus-visible, .secondary:focus-visible, .danger:focus-visible {
   outline: 2px solid var(--brand); outline-offset: 2px;
 }
+
+/* Paste at the END of src/styles/student.module.css */
+.post { cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s; }
+.post:hover { border-color: var(--board); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+.preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
