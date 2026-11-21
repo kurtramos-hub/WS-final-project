@@ -130,13 +130,25 @@ function read_comment_id(array $data): int
     return $id;
 }
 
+// Reads the id of the comment being replied to.
+function read_parent_id(array $data): int
+{
+    $id = filter_var($data['parent_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false || $id === null) {
+        json_response(400, ['error' => 'Invalid comment to reply to.']);
+    }
+    return $id;
+}
+
 // Shapes one comment row for the frontend. "mine" tells the UI to show Edit/Delete.
 function format_comment(array $row, int $currentUserId): array
 {
     return [
         'id'         => (int) $row['id'],
+        'parent_id'  => $row['parent_id'] !== null ? (int) $row['parent_id'] : null,
         'content'    => $row['content'],
         'author'     => $row['author'],
+        'role'       => $row['role'],
         'created_at' => $row['created_at'],
         'mine'       => (int) $row['user_id'] === $currentUserId,
     ];
@@ -145,7 +157,8 @@ function format_comment(array $row, int $currentUserId): array
 function find_comment(int $id, int $currentUserId): ?array
 {
     $stmt = get_db()->prepare(
-        'SELECT c.id, c.user_id, c.comment AS content, c.created_at, u.name AS author
+        'SELECT c.id, c.parent_id, c.user_id, c.comment AS content, c.created_at,
+                u.name AS author, u.role
          FROM comments c
          JOIN users u ON u.id = c.user_id
          WHERE c.id = :id'

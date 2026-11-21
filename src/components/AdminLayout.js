@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
+import NotificationBell from './NotificationBell';
 import styles from '../styles/Admin.module.css';
+
 
 // Wraps every admin page. Redirects anyone who is not a logged-in admin.
 export default function AdminLayout({ children }) {
@@ -35,6 +37,7 @@ export default function AdminLayout({ children }) {
           Class Bulletin<span>Admin</span>
         </Link>
         <div className={styles.userBox}>
+          <NotificationBell role="admin" />
           <span>{user.name}</span>
           <button className={styles.linkBtn} onClick={logout}>Log out</button>
         </div>

@@ -1,0 +1,47 @@
+.wrap { position: relative; }
+
+.bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; background: transparent; color: #fff; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 6px;
+}
+.bell:hover { background: rgba(255, 255, 255, 0.1); }
+.bell:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.count {
+  position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #c4372c; color: #fff; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+}
+
+.panel {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 50;
+  width: 340px; max-width: calc(100vw - 24px);
+  background: #fff; color: #1b2630; border: 1px solid #dde2e7; border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(20, 32, 43, 0.18); overflow: hidden; text-align: left;
+}
+.panelHead {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; border-bottom: 1px solid #dde2e7; font-weight: 650;
+}
+.markAll {
+  background: none; border: 0; padding: 0; font: inherit; font-size: 0.85rem; font-weight: 500;
+  color: #243f4a; text-decoration: underline; cursor: pointer;
+}
+.markAll:disabled { color: #8a96a1; text-decoration: none; cursor: default; }
+
+.list { max-height: 380px; overflow-y: auto; }
+.item {
+  display: flex; gap: 10px; width: 100%; text-align: left; background: #fff; border: 0;
+  border-bottom: 1px solid #eef1f4; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer;
+}
+.item:last-child { border-bottom: 0; }
+.item:hover { background: #f6f9fb; }
+.item:focus-visible { outline: 2px solid #243f4a; outline-offset: -2px; }
+.unread { background: #f1f6f9; }
+.dot { flex: 0 0 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.unread .dot { background: #1f4fd8; }
+.msg { display: block; font-size: 0.92rem; line-height: 1.4; }
+.unread .msg { font-weight: 600; }
+.time { display: block; margin-top: 2px; font-size: 0.78rem; color: #5f6b76; }
+.empty { padding: 28px 14px; text-align: center; color: #5f6b76; font-size: 0.92rem; }

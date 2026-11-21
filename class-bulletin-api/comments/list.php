@@ -10,7 +10,8 @@ $user = require_login();
 $postId = read_post_id($_GET);
 
 $stmt = get_db()->prepare(
-    'SELECT c.id, c.user_id, c.comment AS content, c.created_at, u.name AS author
+    'SELECT c.id, c.parent_id, c.user_id, c.comment AS content, c.created_at,
+            u.name AS author, u.role
      FROM comments c
      JOIN users u ON u.id = c.user_id
      WHERE c.announcement_id = :post_id

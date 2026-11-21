@@ -14,10 +14,11 @@ function EditPost() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    api(`/posts/get.php?id=${encodeURIComponent(id)}`).then((res) => {
-      if (res.ok) setPost(res.data.post);
-      else setError(res.data.error || 'Could not load this announcement.');
-    });
+      api(`/posts/get.php?id=${encodeURIComponent(id)}`).then((res) => {
+        if (!res.ok) setError(res.data.error || 'Could not load this announcement.');
+        else if (!res.data.post.mine) setError('You can only edit announcements you posted.');
+        else setPost(res.data.post);
+      });
   }, [router.isReady, id]);
 
   async function handleSubmit(values) {

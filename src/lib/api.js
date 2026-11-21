@@ -1,4 +1,4 @@
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost/class-bulletin-api';
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost/project/class-bulletin-api';
 
 export async function api(path, { method = 'GET', body } = {}) {
   try {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
+import NotificationBell from './NotificationBell';
 import styles from '../styles/student.module.css';
 
 export default function StudentLayout({ children }) {
@@ -31,6 +32,7 @@ export default function StudentLayout({ children }) {
           <span className={styles.role}>Student</span>
         </div>
         <div className={styles.userbar}>
+          <NotificationBell role="student" />
           <span className={styles.userName}>{user.name}</span>
           <button className={styles.logout} onClick={logout}>Log out</button>
         </div>
