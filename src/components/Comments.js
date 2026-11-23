@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import Avatar from './Avatar';
 import styles from '../styles/Comments.module.css';
 
 const MAX = 1000;
@@ -111,47 +112,32 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
     else setError(res.data.error || 'Could not delete the comment.');
   }
 
-  function renderComment(c, isReply) {
+  // The name, time, buttons and text of one comment or reply.
+  function renderBody(c, isReply) {
+    const editing = editId === c.id;
     return (
-      <div key={c.id} className={`${styles.comment} ${isReply ? styles.replyItem : ''}`}>
-        <div className={styles.commentHead}>
-          <span className={styles.commentAuthor}>{c.mine ? `${c.author} (you)` : c.author}</span>
+      <>
+        <div className={styles.meta}>
+          <Avatar user={{ name: c.author, avatar_url: c.avatar_url }} size={isReply ? 24 : 30} variant="onLight" />
+          <span className={styles.author}>{c.mine ? `${c.author} (you)` : c.author}</span>
           {c.role === 'admin' && <span className={styles.adminTag}>Admin</span>}
-          <span className={styles.muted}>{formatWhen(c.created_at)}</span>
-        </div>
+          <span>{formatWhen(c.created_at)}</span>
 
-        {editId === c.id ? (
-          <>
-            <textarea
-              className={styles.textarea}
-              value={editText}
-              maxLength={MAX}
-              onChange={(e) => setEditText(e.target.value)}
-              aria-label="Edit your comment"
-            />
-            <div className={styles.commentActions}>
-              <button className={styles.primary} disabled={saving || !editText.trim()} onClick={() => saveEdit(c.id)}>
-                {saving ? 'Saving...' : 'Save changes'}
-              </button>
-              <button className={styles.secondary} onClick={() => setEditId(null)}>Cancel</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className={styles.commentText}>{c.content}</p>
-            <div className={styles.commentActions}>
+          {!editing && (
+            <span className={styles.rowActions}>
               {confirmId === c.id ? (
                 <>
-                  <button className={styles.danger} disabled={deleting} onClick={() => handleDelete(c.id)}>
+                  <button type="button" className={`${styles.linkBtn} ${styles.danger}`} disabled={deleting} onClick={() => handleDelete(c.id)}>
                     {deleting ? 'Deleting...' : 'Confirm delete'}
                   </button>
-                  <button className={styles.secondary} onClick={() => setConfirmId(null)}>Cancel</button>
+                  <button type="button" className={styles.linkBtn} onClick={() => setConfirmId(null)}>Cancel</button>
                 </>
               ) : (
                 <>
                   {isAdmin && !isReply && replyTo !== c.id && (
                     <button
-                      className={styles.secondary}
+                      type="button"
+                      className={styles.linkBtn}
                       onClick={() => { setReplyTo(c.id); setReplyText(''); setEditId(null); }}
                     >
                       Reply
@@ -159,68 +145,97 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
                   )}
                   {c.mine && (
                     <>
-                      <button className={styles.secondary} onClick={() => startEdit(c)}>Edit</button>
-                      <button className={styles.secondary} onClick={() => setConfirmId(c.id)}>Delete</button>
+                      <button type="button" className={styles.linkBtn} onClick={() => startEdit(c)}>Edit</button>
+                      <button type="button" className={`${styles.linkBtn} ${styles.danger}`} onClick={() => setConfirmId(c.id)}>Delete</button>
                     </>
                   )}
                 </>
               )}
+            </span>
+          )}
+        </div>
+
+        {editing ? (
+          <div className={styles.form}>
+            <textarea
+              value={editText}
+              maxLength={MAX}
+              onChange={(e) => setEditText(e.target.value)}
+              aria-label="Edit your comment"
+            />
+            <div className={styles.formRow}>
+              <span className={styles.count}>{editText.length} / {MAX}</span>
+              <span className={styles.formButtons}>
+                <button type="button" className={styles.submit} disabled={saving || !editText.trim()} onClick={() => saveEdit(c.id)}>
+                  {saving ? 'Saving...' : 'Save changes'}
+                </button>
+                <button type="button" className={styles.linkBtn} onClick={() => setEditId(null)}>Cancel</button>
+              </span>
             </div>
-          </>
+          </div>
+        ) : (
+          <p className={styles.text}>{c.content}</p>
         )}
-      </div>
+      </>
     );
   }
 
   const top = comments ? comments.filter((c) => !c.parent_id) : [];
 
   return (
-    <section className={styles.comments} aria-label="Comments">
-      <h3 className={styles.commentsTitle}>
+    <section className={styles.wrap} aria-label="Comments">
+      <h3 className={styles.title}>
         {comments ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'}
       </h3>
 
-      {error && <div className={styles.alert} role="alert">{error}</div>}
-      {!comments && !error && <div className={styles.loading}>Loading comments...</div>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {!comments && !error && <p className={styles.loading}>Loading comments...</p>}
+      {comments && top.length === 0 && <p className={styles.empty}>No comments yet. Be the first to reply.</p>}
 
-      {comments && top.length === 0 && (
-        <p className={styles.muted}>No comments yet. Be the first to reply.</p>
+      {top.length > 0 && (
+        <ul className={styles.list}>
+          {top.map((c) => {
+            const replies = comments.filter((r) => r.parent_id === c.id);
+            return (
+              <li key={c.id} className={styles.item}>
+                {renderBody(c, false)}
+
+                {replies.length > 0 && (
+                  <ul className={`${styles.list} ${styles.replies}`}>
+                    {replies.map((r) => (
+                      <li key={r.id} className={`${styles.item} ${styles.replyItem}`}>
+                        {renderBody(r, true)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {replyTo === c.id && (
+                  <div className={`${styles.form} ${styles.replyForm}`}>
+                    <textarea
+                      placeholder={`Reply to ${c.author}`}
+                      value={replyText}
+                      maxLength={MAX}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      aria-label={`Reply to ${c.author}`}
+                      autoFocus
+                    />
+                    <div className={styles.formRow}>
+                      <span className={styles.count}>{replyText.length} / {MAX}</span>
+                      <span className={styles.formButtons}>
+                        <button type="button" className={styles.submit} disabled={replying || !replyText.trim()} onClick={() => sendReply(c.id)}>
+                          {replying ? 'Posting...' : 'Post reply'}
+                        </button>
+                        <button type="button" className={styles.linkBtn} onClick={() => setReplyTo(null)}>Cancel</button>
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-
-      {top.map((c) => {
-        const replies = comments.filter((r) => r.parent_id === c.id);
-        return (
-          <div key={c.id}>
-            {renderComment(c, false)}
-
-            {replies.length > 0 && (
-              <div className={styles.replies}>
-                {replies.map((r) => renderComment(r, true))}
-              </div>
-            )}
-
-            {replyTo === c.id && (
-              <div className={`${styles.replies} ${styles.replyForm}`}>
-                <textarea
-                  className={styles.textarea}
-                  placeholder={`Reply to ${c.author}`}
-                  value={replyText}
-                  maxLength={MAX}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  aria-label={`Reply to ${c.author}`}
-                  autoFocus
-                />
-                <div className={styles.commentActions}>
-                  <button className={styles.primary} disabled={replying || !replyText.trim()} onClick={() => sendReply(c.id)}>
-                    {replying ? 'Posting...' : 'Post reply'}
-                  </button>
-                  <button className={styles.secondary} onClick={() => setReplyTo(null)}>Cancel</button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <textarea

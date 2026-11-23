@@ -98,14 +98,19 @@ function read_id(array $data = []): int
     return $id;
 }
 
+// ---- Comments and profile pictures ----
+
+// Needed for the commenter's profile picture.
+require_once __DIR__ . '/avatar_helpers.php';
+
 // Validates and sanitizes comment text. Sends a 422 if anything is wrong.
 function clean_comment_input(array $data): string
 {
     $content = is_string($data['comment'] ?? null) ? $data['comment'] : ($data['content'] ?? '');
     $content = is_string($content) ? trim(strip_tags($content)) : '';
 
-    if (mb_strlen($content) < 1 || mb_strlen($content) > 500) {
-        json_response(422, ['error' => 'Comment must be 1 to 500 characters.']);
+    if (mb_strlen($content) < 1 || mb_strlen($content) > 1000) {
+        json_response(422, ['error' => 'Comment must be 1 to 1000 characters.']);
     }
     return $content;
 }
@@ -149,6 +154,7 @@ function format_comment(array $row, int $currentUserId): array
         'content'    => $row['content'],
         'author'     => $row['author'],
         'role'       => $row['role'],
+        'avatar_url' => avatar_url($row['avatar'] ?? null),
         'created_at' => $row['created_at'],
         'mine'       => (int) $row['user_id'] === $currentUserId,
     ];
@@ -158,7 +164,7 @@ function find_comment(int $id, int $currentUserId): ?array
 {
     $stmt = get_db()->prepare(
         'SELECT c.id, c.parent_id, c.user_id, c.comment AS content, c.created_at,
-                u.name AS author, u.role
+                u.name AS author, u.role, u.avatar
          FROM comments c
          JOIN users u ON u.id = c.user_id
          WHERE c.id = :id'

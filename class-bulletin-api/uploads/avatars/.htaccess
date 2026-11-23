@@ -1,0 +1,5 @@
+# Pictures only: never list the folder and never run scripts from it.
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,9 @@
+.img { display: block; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: #e8ecef; }
+.initials {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  border-radius: 50%; font-weight: 700; letter-spacing: 0.02em; user-select: none;
+}
+/* In the dark header */
+.onDark { background: #fff; color: var(--board, #243f4a); }
+/* On a white card */
+.onLight { background: var(--board, #243f4a); color: #fff; }

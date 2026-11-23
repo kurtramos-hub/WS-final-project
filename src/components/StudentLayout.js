@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
 import NotificationBell from './NotificationBell';
+import Avatar from './Avatar';
 import styles from '../styles/student.module.css';
 
 export default function StudentLayout({ children }) {
@@ -16,6 +17,17 @@ export default function StudentLayout({ children }) {
       setUser(res.data.user);
     });
   }, [router]);
+
+  // Refresh the name and picture after the profile page saves a change.
+  useEffect(() => {
+    function refresh() {
+      api('/auth/me.php').then((res) => {
+        if (res.ok) setUser(res.data.user);
+      });
+    }
+    window.addEventListener('profile-updated', refresh);
+    return () => window.removeEventListener('profile-updated', refresh);
+  }, []);
 
   async function logout() {
     await api('/auth/logout.php', { method: 'POST' });
@@ -33,7 +45,14 @@ export default function StudentLayout({ children }) {
         </div>
         <div className={styles.userbar}>
           <NotificationBell role="student" />
-          <span className={styles.userName}>{user.name}</span>
+          <Link
+            href="/student/profile"
+            aria-label="Your profile"
+            style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}
+          >
+            <Avatar user={user} size={34} />
+            <span className={styles.userName}>{user.name}</span>
+          </Link>
           <button className={styles.logout} onClick={logout}>Log out</button>
         </div>
       </header>
