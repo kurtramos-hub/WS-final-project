@@ -13,7 +13,8 @@ function formatWhen(value) {
 // role: 'student' or 'admin'. Everyone can comment; admins can also reply to a comment.
 export default function Comments({ postId, role = 'student', onCountChange }) {
   const isAdmin = role === 'admin';
-  const [comments, setComments] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState('');          // load, edit, delete and reply problems
   const [formError, setFormError] = useState('');  // problems with the "write a comment" form
@@ -33,9 +34,11 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
       if (!active) return;
       if (res.ok) {
         setComments(res.data.comments);
+        setLoaded(true);
       } else {
         setError(res.data.error || 'Could not load comments.');
         setComments([]);
+        setLoaded(true);
       }
     });
     return () => { active = false; };
@@ -185,11 +188,11 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
   return (
     <section className={styles.wrap} aria-label="Comments">
       <h3 className={styles.title}>
-        {comments ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'}
+        {loaded ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'}
       </h3>
 
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {!comments && !error && <p className={styles.loading}>Loading comments...</p>}
+      {!loaded && <p className={styles.loading}>Loading comments...</p>}
       {comments && top.length === 0 && <p className={styles.empty}>No comments yet. Be the first to reply.</p>}
 
       {top.length > 0 && (

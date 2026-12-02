@@ -14,11 +14,11 @@ function EditPost() {
 
   useEffect(() => {
     if (!router.isReady) return;
-      api(`/posts/get.php?id=${encodeURIComponent(id)}`).then((res) => {
-        if (!res.ok) setError(res.data.error || 'Could not load this announcement.');
-        else if (!res.data.post.mine) setError('You can only edit announcements you posted.');
-        else setPost(res.data.post);
-      });
+    api(`/posts/get.php?id=${encodeURIComponent(id)}`).then((res) => {
+      if (!res.ok) setError(res.data.error || 'Could not load this announcement.');
+      else if (!res.data.post.mine) setError('You can only edit announcements you posted.');
+      else setPost(res.data.post);
+    });
   }, [router.isReady, id]);
 
   async function handleSubmit(values) {
@@ -46,7 +46,14 @@ function EditPost() {
         </div>
       </div>
       <AnnouncementForm
-        initial={{ title: post.title, category: post.category, content: post.content }}
+        initial={{
+          title: post.title,
+          category: post.category,
+          content: post.content,
+          link_url: post.link_url || '',
+          due_date: post.due_date || '',
+          images: post.images || [],
+        }}
         submitLabel="Save changes"
         onSubmit={handleSubmit}
       />

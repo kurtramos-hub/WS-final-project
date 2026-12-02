@@ -7,7 +7,7 @@ import { api } from '../lib/api';
 export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({
-    name: '', email: '', password: '', confirmPassword: '', role: 'student',
+    name: '', email: '', password: '', confirmPassword: '', role: 'student', adminCode: '',
   });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -22,6 +22,7 @@ export default function RegisterPage() {
     if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password))
       e.password = 'Use at least 8 characters with a letter and a number.';
     if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match.';
+    if (form.role === 'admin' && !form.adminCode.trim()) e.adminCode = 'Enter the admin code to register as an admin.';
     return e;
   }
 
@@ -33,7 +34,9 @@ export default function RegisterPage() {
 
     setLoading(true);
     setMessage('');
-    const res = await api('/auth/register.php', { method: 'POST', body: form });
+    // The admin code is only sent when registering as an admin.
+    const body = { ...form, adminCode: form.role === 'admin' ? form.adminCode.trim() : '' };
+    const res = await api('/auth/register.php', { method: 'POST', body });
     setLoading(false);
 
     if (!res.ok) {
@@ -76,6 +79,17 @@ export default function RegisterPage() {
           </select>
           {errors.role && <p className="field-error">{errors.role}</p>}
         </div>
+
+        {form.role === 'admin' && (
+          <>
+            {field('adminCode', 'Admin code', 'password', 'off')}
+            {!errors.adminCode && (
+              <p style={{ margin: '-.5rem 0 1rem', fontSize: '.85rem', color: 'var(--muted)' }}>
+                Ask your teacher or the project owner for this code.
+              </p>
+            )}
+          </>
+        )}
 
         {field('name', 'Full name', 'text', 'name')}
         {field('email', 'Email', 'email', 'email')}

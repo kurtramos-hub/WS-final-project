@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AdminLayout from '../../components/AdminLayout';
 import AnnouncementModal from '../../components/AnnouncementModal';
+import DueTag from '../../components/DueTag';
+import { todayKey } from '../../lib/dueDate';
 import { api } from '../../lib/api';
 import styles from '../../styles/AnnouncementFeed.module.css';
 
@@ -60,12 +62,22 @@ function Feed() {
       const inSearch = !q || p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q);
       return inCategory && inSearch;
     });
-    // Admin-pinned first, then the ones this person pinned, then the rest.
-    const rank = (p) => (p.pinned ? 2 : p.my_pin ? 1 : 0);
+    // The ones you pinned come first. Pins are private: the admin side and the student side
+    // each see only their own pins.
+    const today = todayKey();
+    // For "Due date": upcoming ones first (soonest on top), then past ones, then those without a date.
+    const dueGroup = (p) => (!p.due_date ? 2 : p.due_date >= today ? 0 : 1);
     return matches.sort((a, b) => {
-      if (rank(a) !== rank(b)) return rank(b) - rank(a);
+      if (a.my_pin !== b.my_pin) return a.my_pin ? -1 : 1;
+      if (sort === 'due') {
+        const ga = dueGroup(a);
+        const gb = dueGroup(b);
+        if (ga !== gb) return ga - gb;
+        if (ga === 0) return a.due_date.localeCompare(b.due_date);
+        if (ga === 1) return b.due_date.localeCompare(a.due_date);
+      }
       const diff = parseDate(b.created_at) - parseDate(a.created_at);
-      return sort === 'newest' ? diff : -diff;
+      return sort === 'oldest' ? -diff : diff;
     });
   }, [posts, query, category, sort]);
 
@@ -75,16 +87,8 @@ function Feed() {
     setCategory('All');
   }
 
-  // Admin: pin for everyone (only on your own announcements).
-  async function toggleAdminPin(p) {
-    setError('');
-    const res = await api('/posts/pin.php', { method: 'PUT', body: { id: p.id, pinned: !p.pinned } });
-    if (res.ok) load();
-    else setError(res.data.error || 'Could not update the pin.');
-  }
-
-  // Student: pin for yourself only.
-  async function toggleMyPin(p) {
+  // Pin or unpin an announcement for yourself only. Nobody else sees your pins.
+  async function togglePin(p) {
     const next = !p.my_pin;
     const set = (value) =>
       setPosts((list) => list.map((x) => (x.id === p.id ? { ...x, my_pin: value } : x)));
@@ -163,6 +167,7 @@ function Feed() {
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
+              <option value="due">Due date (soonest)</option>
             </select>
             <div className={styles.chips} role="group" aria-label="Filter by category">
               {categories.map((c) => (
@@ -202,20 +207,20 @@ function Feed() {
                 <article
                   key={p.id}
                   id={`post-${p.id}`}
-                  className={`${styles.card} ${p.pinned ? styles.cardPinned : ''}`}
+                  className={`${styles.card} ${p.my_pin ? styles.cardPinned : ''}`}
                 >
                   <button className={styles.cardOpen} onClick={() => setOpenId(p.id)} aria-haspopup="dialog">
                     <span className={styles.cardTop}>
                       <span>
                         <span className={styles.cardTitle}>
                           {p.title}
-                          {p.pinned && <span className={styles.pinTag}>Pinned</span>}
-                          {!isAdmin && p.my_pin && <span className={styles.myPinTag}>Pinned by you</span>}
+                          {p.my_pin && <span className={styles.pinTag}>Pinned</span>}
                         </span>
                         <span className={styles.muted}>by {p.author}</span>
                       </span>
                       <span className={styles.side}>
                         <span className={`${styles.badge} ${styles[p.category] || ''}`}>{p.category}</span>
+                        <DueTag post={p} />
                         <span className={styles.muted}>{formatDate(p.created_at)}</span>
                         <span className={styles.muted}>
                           {p.comment_count} {p.comment_count === 1 ? 'comment' : 'comments'}
@@ -223,35 +228,37 @@ function Feed() {
                       </span>
                     </span>
                     <span className={styles.preview}>{p.content}</span>
+                    {((p.images && p.images.length > 0) || p.link_url) && (
+                      <span className={styles.attach}>
+                        {(p.images || []).map((img) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={img.id} className={styles.thumb} src={img.url} alt="" />
+                        ))}
+                        {p.link_url && <span className={styles.linkTag}>Link</span>}
+                      </span>
+                    )}
                   </button>
 
-                  {(!isAdmin || p.mine) && (
-                    <div className={styles.actions}>
-                      {!isAdmin && (
-                        <button className={styles.secondary} onClick={() => toggleMyPin(p)} aria-pressed={p.my_pin}>
-                          {p.my_pin ? 'Unpin' : 'Pin for me'}
-                        </button>
-                      )}
-                      {isAdmin && p.mine && (
-                        confirmId === p.id ? (
-                          <>
-                            <button className={styles.danger} disabled={deleting} onClick={() => remove(p.id)}>
-                              {deleting ? 'Deleting...' : 'Confirm delete'}
-                            </button>
-                            <button className={styles.secondary} onClick={() => setConfirmId(null)}>Cancel</button>
-                          </>
-                        ) : (
-                          <>
-                            <button className={styles.secondary} onClick={() => toggleAdminPin(p)}>
-                              {p.pinned ? 'Unpin' : 'Pin'}
-                            </button>
-                            <Link href={`/admin/${p.id}`} className={styles.secondary}>Edit</Link>
-                            <button className={styles.secondary} onClick={() => setConfirmId(p.id)}>Delete</button>
-                          </>
-                        )
-                      )}
-                    </div>
-                  )}
+                  <div className={styles.actions}>
+                    <button className={styles.secondary} onClick={() => togglePin(p)} aria-pressed={p.my_pin}>
+                      {p.my_pin ? 'Unpin' : 'Pin for me'}
+                    </button>
+                    {isAdmin && p.mine && (
+                      confirmId === p.id ? (
+                        <>
+                          <button className={styles.danger} disabled={deleting} onClick={() => remove(p.id)}>
+                            {deleting ? 'Deleting...' : 'Confirm delete'}
+                          </button>
+                          <button className={styles.secondary} onClick={() => setConfirmId(null)}>Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <Link href={`/admin/${p.id}`} className={styles.secondary}>Edit</Link>
+                          <button className={styles.secondary} onClick={() => setConfirmId(p.id)}>Delete</button>
+                        </>
+                      )
+                    )}
+                  </div>
                 </article>
               ))
             )}

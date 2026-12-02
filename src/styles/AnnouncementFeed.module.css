@@ -126,3 +126,14 @@
   .side { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .sort { flex: 1 1 100%; }
 }
+
+/* Photos and link shown on the card */
+.attach { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.thumb {
+  width: 64px; height: 64px; object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--line); background: #eef1f3;
+}
+.linkTag {
+  font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: #e8ecef; color: #3f4d55;
+}

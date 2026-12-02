@@ -13,6 +13,7 @@ $email     = is_string($data['email'] ?? null) ? strtolower(trim($data['email'])
 $password  = is_string($data['password'] ?? null) ? $data['password'] : '';
 $confirm   = is_string($data['confirmPassword'] ?? null) ? $data['confirmPassword'] : '';
 $role      = is_string($data['role'] ?? null) ? $data['role'] : 'student';
+$adminCode = is_string($data['adminCode'] ?? null) ? trim($data['adminCode']) : '';
 
 // Validate
 $errors = [];
@@ -31,6 +32,21 @@ if ($password !== $confirm) {
 if (!in_array($role, ['student', 'admin'], true)) {
     $errors['role'] = 'Choose student or admin.';
 }
+
+// Only people who know the secret code can become an admin.
+if ($role === 'admin' && !isset($errors['role'])) {
+    $codeFile = __DIR__ . '/../config/admin_code.php';
+    $expected = is_file($codeFile) ? require $codeFile : '';
+
+    if (!is_string($expected) || $expected === '') {
+        $errors['adminCode'] = 'Admin sign-up is turned off.';
+    } elseif ($adminCode === '') {
+        $errors['adminCode'] = 'Enter the admin code to register as an admin.';
+    } elseif (!hash_equals($expected, $adminCode)) {
+        $errors['adminCode'] = 'That admin code is not correct.';
+    }
+}
+
 if ($errors) {
     json_response(422, ['error' => 'Please fix the highlighted fields.', 'fields' => $errors]);
 }

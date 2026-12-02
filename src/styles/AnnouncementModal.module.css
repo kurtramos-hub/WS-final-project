@@ -45,3 +45,24 @@
   .header, .body { padding-left: 1rem; padding-right: 1rem; }
   .title { font-size: 1.25rem; }
 }
+
+.gallery {
+  list-style: none; margin: 1rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem;
+}
+.galleryOne { grid-template-columns: 1fr; }
+.photo {
+  display: block; width: 100%; max-height: 22rem; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--line); background: #eef1f3;
+}
+.galleryOne .photo { object-fit: contain; max-height: 28rem; }
+.gallery a:focus-visible { outline: 3px solid rgba(36, 66, 74, .45); outline-offset: 2px; border-radius: 8px; display: block; }
+
+.linkRow { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; }
+.linkBtn {
+  display: inline-block; background: var(--board); color: #fff; font-weight: 600;
+  padding: .5rem 1rem; border-radius: 6px; text-decoration: none;
+}
+.linkBtn:hover { filter: brightness(1.12); }
+.linkBtn:focus-visible { outline: 3px solid rgba(36, 66, 74, .45); outline-offset: 2px; }
+.linkHost { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
