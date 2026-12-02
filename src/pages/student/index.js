@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import StudentLayout from '../../components/StudentLayout';
 import AnnouncementModal from '../../components/AnnouncementModal';
+import DueTag from '../../components/DueTag';
+import { todayKey } from '../../lib/dueDate';
 import { api } from '../../lib/api';
 import styles from '../../styles/AnnouncementFeed.module.css';
 
@@ -62,10 +64,20 @@ function Feed() {
     });
     // The ones you pinned come first. Pins are private: the admin side and the student side
     // each see only their own pins.
+    const today = todayKey();
+    // For "Due date": upcoming ones first (soonest on top), then past ones, then those without a date.
+    const dueGroup = (p) => (!p.due_date ? 2 : p.due_date >= today ? 0 : 1);
     return matches.sort((a, b) => {
       if (a.my_pin !== b.my_pin) return a.my_pin ? -1 : 1;
+      if (sort === 'due') {
+        const ga = dueGroup(a);
+        const gb = dueGroup(b);
+        if (ga !== gb) return ga - gb;
+        if (ga === 0) return a.due_date.localeCompare(b.due_date);
+        if (ga === 1) return b.due_date.localeCompare(a.due_date);
+      }
       const diff = parseDate(b.created_at) - parseDate(a.created_at);
-      return sort === 'newest' ? diff : -diff;
+      return sort === 'oldest' ? -diff : diff;
     });
   }, [posts, query, category, sort]);
 
@@ -155,6 +167,7 @@ function Feed() {
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
+              <option value="due">Due date (soonest)</option>
             </select>
             <div className={styles.chips} role="group" aria-label="Filter by category">
               {categories.map((c) => (
@@ -207,6 +220,7 @@ function Feed() {
                       </span>
                       <span className={styles.side}>
                         <span className={`${styles.badge} ${styles[p.category] || ''}`}>{p.category}</span>
+                        <DueTag post={p} />
                         <span className={styles.muted}>{formatDate(p.created_at)}</span>
                         <span className={styles.muted}>
                           {p.comment_count} {p.comment_count === 1 ? 'comment' : 'comments'}

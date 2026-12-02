@@ -28,4 +28,4 @@ function NewPost() {
 
 export default function NewPostPage() {
   return <AdminLayout><NewPost /></AdminLayout>;
-}
+} 
