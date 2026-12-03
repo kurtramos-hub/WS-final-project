@@ -26,9 +26,15 @@ function read_json(): array
     return $data;
 }
 
+// A session ends after 30 minutes without activity, or 8 hours after logging in.
+const SESSION_IDLE_SECONDS = 30 * 60;
+const SESSION_MAX_SECONDS  = 8 * 60 * 60;
+
 function start_secure_session(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
+        ini_set('session.use_strict_mode', '1');   // refuse session ids the server did not make
+        ini_set('session.use_only_cookies', '1');  // never accept a session id from the web address
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
@@ -40,18 +46,71 @@ function start_secure_session(): void
     }
 }
 
-// Stops the request unless someone is logged in. Returns the session user.
-function require_login(): array
+// Starts a brand new session for a person who just logged in or registered.
+function begin_user_session(int $id, string $name, string $role): void
+{
+    start_secure_session();
+    session_regenerate_id(true); // new session id, so an old one cannot be reused
+    $_SESSION['user_id']     = $id;
+    $_SESSION['name']        = $name;
+    $_SESSION['role']        = $role;
+    $_SESSION['created_at']  = time();
+    $_SESSION['last_active'] = time();
+}
+
+// Ends the session completely, including the cookie in the browser.
+function end_session(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
+}
+
+// Returns the logged-in person, or null. Also ends sessions that are too old or idle,
+// and checks the database again, so a deleted account cannot keep using an old session.
+// $touch = false: this request does not count as activity (used by the background notification check).
+function current_session_user(bool $touch = true): ?array
 {
     start_secure_session();
     if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+
+    $now     = time();
+    $created = (int) ($_SESSION['created_at'] ?? $now);
+    $last    = (int) ($_SESSION['last_active'] ?? $now);
+    if ($now - $last > SESSION_IDLE_SECONDS || $now - $created > SESSION_MAX_SECONDS) {
+        end_session();
+        return null;
+    }
+
+    $stmt = get_db()->prepare('SELECT id, name, role FROM users WHERE id = :id');
+    $stmt->execute([':id' => (int) $_SESSION['user_id']]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        end_session();
+        return null;
+    }
+
+    $_SESSION['created_at']  = $created;
+    $_SESSION['last_active'] = $touch ? $now : $last;
+    $_SESSION['name']        = $row['name'];
+    $_SESSION['role']        = $row['role'];
+
+    return ['id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role']];
+}
+
+// Stops the request unless someone is logged in. Returns the session user.
+function require_login(bool $touch = true): array
+{
+    $user = current_session_user($touch);
+    if ($user === null) {
         json_response(401, ['error' => 'Please log in first.']);
     }
-    return [
-        'id'   => (int) $_SESSION['user_id'],
-        'name' => $_SESSION['name'],
-        'role' => $_SESSION['role'],
-    ];
+    return $user;
 }
 
 // Stops the request unless the logged-in user is an admin.

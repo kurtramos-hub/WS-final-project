@@ -5,7 +5,7 @@ require_once __DIR__ . '/../cors.php';
 require_once __DIR__ . '/../config/db.php';
 
 require_method('GET');
-$user = require_login();
+$user = require_login(false); // the automatic refresh does not count as activity
 
 $db = get_db();
 

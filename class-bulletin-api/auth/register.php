@@ -78,11 +78,7 @@ try {
 $userId = (int) $insert->fetchColumn();
 
 // Log the new user in right away
-start_secure_session();
-session_regenerate_id(true);
-$_SESSION['user_id'] = $userId;
-$_SESSION['name']    = $name;
-$_SESSION['role']    = $role;
+begin_user_session($userId, $name, $role);
 
 json_response(201, [
     'message' => 'Account created.',

@@ -1,0 +1,14 @@
+# No folder listing, no server signature, and the helper files cannot be opened from the browser.
+Options -Indexes
+ServerSignature Off
+
+<FilesMatch "^(helpers|cors|avatar_helpers|announcement_helpers)\.php$">
+    Require all denied
+</FilesMatch>
+
+# Error pages as short JSON, so Apache's own pages (with version details) are never shown.
+ErrorDocument 400 '{"error":"Bad request."}'
+ErrorDocument 403 '{"error":"Forbidden."}'
+ErrorDocument 404 '{"error":"Not found."}'
+ErrorDocument 405 '{"error":"Method not allowed."}'
+ErrorDocument 500 '{"error":"Something went wrong. Please try again."}'
