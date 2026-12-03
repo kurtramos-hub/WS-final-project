@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import Avatar from './Avatar';
+import PasswordInput from './PasswordInput';
 import styles from '../styles/Profile.module.css';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -38,19 +39,19 @@ function prepareImage(file) {
 }
 
 function Field({ id, label, type = 'text', value, onChange, error, hint, autoComplete, maxLength }) {
+  const common = {
+    id,
+    value,
+    onChange,
+    maxLength,
+    autoComplete,
+    'aria-invalid': error ? 'true' : undefined,
+    'aria-describedby': error ? `${id}-error` : undefined,
+  };
   return (
     <div className={`${styles.field} ${error ? styles.invalid : ''}`}>
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        onChange={onChange}
-        maxLength={maxLength}
-        autoComplete={autoComplete}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
+      {type === 'password' ? <PasswordInput {...common} /> : <input type={type} {...common} />}
       {hint && !error && <p className={styles.hint}>{hint}</p>}
       {error && <p id={`${id}-error`} className={styles.fieldError}>{error}</p>}
     </div>

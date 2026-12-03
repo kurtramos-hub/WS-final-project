@@ -1,0 +1,4 @@
+/* Centers the title and the form on the "new" and "edit" announcement pages */
+.center { max-width: 720px; margin: 0 auto; }
+.center .title { justify-content: center; text-align: center; }
+.center .title > div { text-align: center; }

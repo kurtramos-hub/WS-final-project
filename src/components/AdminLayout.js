@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
-import NotificationBell from './NotificationBell';
-import Avatar from './Avatar';
+import AppHeader from './AppHeader';
+import ConfirmDialog from './ConfirmDialog';
 import styles from '../styles/Admin.module.css';
 
 
@@ -12,6 +11,8 @@ export default function AdminLayout({ children }) {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [problem, setProblem] = useState('');
+  const [askLogout, setAskLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     api('/auth/me.php').then((res) => {
@@ -35,6 +36,7 @@ export default function AdminLayout({ children }) {
   }, []);
 
   async function logout() {
+    setLoggingOut(true);
     await api('/auth/logout.php', { method: 'POST' });
     router.replace('/login');
   }
@@ -44,24 +46,19 @@ export default function AdminLayout({ children }) {
 
   return (
     <div className={styles.page}>
-      <header className={styles.topbar}>
-        <Link href="/admin" className={styles.brand} style={{ color: '#fff', textDecoration: 'none' }}>
-          Class Bulletin<span>Admin</span>
-        </Link>
-        <div className={styles.userBox}>
-          <NotificationBell role="admin" />
-          <Link
-            href="/admin/profile"
-            aria-label="Your profile"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}
-          >
-            <Avatar user={user} size={34} />
-            <span>{user.name}</span>
-          </Link>
-          <button className={styles.linkBtn} onClick={logout}>Log out</button>
-        </div>
-      </header>
-      <main className={styles.main}>{children}</main>
+      <AppHeader role="admin" user={user} onLogout={() => setAskLogout(true)} />
+      <main id="content" className={styles.main}>{children}</main>
+
+      {askLogout && (
+        <ConfirmDialog
+          title="Log out?"
+          message="You will need to log in again to manage the announcements."
+          confirmLabel="Log out"
+          busy={loggingOut}
+          onConfirm={logout}
+          onCancel={() => setAskLogout(false)}
+        />
+      )}
     </div>
   );
 }

@@ -32,16 +32,19 @@ body {
   background-size: 18px 18px;
   padding: 3rem;
   display: flex; flex-direction: column; justify-content: center; gap: 2rem;
+  align-items: center;
 }
 .board-title {
   font-family: var(--font-display), sans-serif;
   font-size: clamp(2rem, 4vw, 3rem);
   color: #fff; margin: 0; letter-spacing: -0.02em;
+  text-align: center;
 }
-.notices { display: grid; gap: 1.25rem; max-width: 26rem; }
+.notices { display: grid; gap: 1.25rem; max-width: 26rem; width: 100%; }
 .notice {
   position: relative; padding: 1.25rem 1.25rem 1rem; border-radius: 4px;
   box-shadow: 0 4px 10px rgba(0,0,0,.18);
+  text-align: left;
 }
 .notice.yellow { background: #e9dfc2; }
 .notice.blue { background: #d5dfe3; }

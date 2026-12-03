@@ -3,6 +3,7 @@ import AdminLayout from '../../components/AdminLayout';
 import AnnouncementForm from '../../components/AnnouncementForm';
 import { api } from '../../lib/api';
 import styles from '../../styles/Admin.module.css';
+import page from '../../styles/FormPage.module.css';
 
 function NewPost() {
   const router = useRouter();
@@ -14,18 +15,18 @@ function NewPost() {
   }
 
   return (
-    <>
-      <div className={styles.head}>
+    <div className={page.center}>
+      <div className={`${styles.head} ${page.title}`}>
         <div>
           <h1>New announcement</h1>
           <p>It appears on the student feed as soon as you post it.</p>
         </div>
       </div>
       <AnnouncementForm submitLabel="Post announcement" onSubmit={handleSubmit} />
-    </>
+    </div>
   );
 }
 
 export default function NewPostPage() {
   return <AdminLayout><NewPost /></AdminLayout>;
-} 
+}

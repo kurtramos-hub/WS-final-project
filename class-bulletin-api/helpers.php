@@ -216,6 +216,9 @@ function format_comment(array $row, int $currentUserId): array
         'avatar_url' => avatar_url($row['avatar'] ?? null),
         'created_at' => $row['created_at'],
         'mine'       => (int) $row['user_id'] === $currentUserId,
+        // You can delete your own comments, and any comment on an announcement you posted.
+        'can_delete' => (int) $row['user_id'] === $currentUserId
+            || (isset($row['post_author']) && (int) $row['post_author'] === $currentUserId),
     ];
 }
 
@@ -223,9 +226,10 @@ function find_comment(int $id, int $currentUserId): ?array
 {
     $stmt = get_db()->prepare(
         'SELECT c.id, c.parent_id, c.user_id, c.comment AS content, c.created_at,
-                u.name AS author, u.role, u.avatar
+                u.name AS author, u.role, u.avatar, a.author_id AS post_author
          FROM comments c
          JOIN users u ON u.id = c.user_id
+         JOIN announcements a ON a.id = c.announcement_id
          WHERE c.id = :id'
     );
     $stmt->execute([':id' => $id]);

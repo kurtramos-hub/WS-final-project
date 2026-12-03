@@ -5,6 +5,7 @@ import AdminLayout from '../../components/AdminLayout';
 import AnnouncementForm from '../../components/AnnouncementForm';
 import { api } from '../../lib/api';
 import styles from '../../styles/Admin.module.css';
+import page from '../../styles/FormPage.module.css';
 
 function EditPost() {
   const router = useRouter();
@@ -38,8 +39,8 @@ function EditPost() {
   if (!post) return <div className={styles.loading}>Loading announcement...</div>;
 
   return (
-    <>
-      <div className={styles.head}>
+    <div className={page.center}>
+      <div className={`${styles.head} ${page.title}`}>
         <div>
           <h1>Edit announcement</h1>
           <p>Changes show up for students right away.</p>
@@ -57,7 +58,7 @@ function EditPost() {
         submitLabel="Save changes"
         onSubmit={handleSubmit}
       />
-    </>
+    </div>
   );
 }
 

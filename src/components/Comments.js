@@ -13,8 +13,7 @@ function formatWhen(value) {
 // role: 'student' or 'admin'. Everyone can comment; admins can also reply to a comment.
 export default function Comments({ postId, role = 'student', onCountChange }) {
   const isAdmin = role === 'admin';
-  const [comments, setComments] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const [comments, setComments] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');          // load, edit, delete and reply problems
   const [formError, setFormError] = useState('');  // problems with the "write a comment" form
@@ -33,12 +32,10 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
     api(`/comments/list.php?post_id=${encodeURIComponent(postId)}`).then((res) => {
       if (!active) return;
       if (res.ok) {
-        setComments(res.data.comments);
-        setLoaded(true);
+        setComments(Array.isArray(res.data.comments) ? res.data.comments : []);
       } else {
         setError(res.data.error || 'Could not load comments.');
         setComments([]);
-        setLoaded(true);
       }
     });
     return () => { active = false; };
@@ -52,6 +49,7 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!comments) return; // still loading
     const value = text.trim();
     if (!value) { setFormError('Write something before posting.'); return; }
     if (value.length > MAX) { setFormError(`Comments can be up to ${MAX} characters.`); return; }
@@ -67,6 +65,7 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
   }
 
   async function sendReply(parentId) {
+    if (!comments) return;
     const value = replyText.trim();
     if (!value) return;
     setReplying(true);
@@ -92,6 +91,7 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
   }
 
   async function saveEdit(id) {
+    if (!comments) return;
     const content = editText.trim();
     if (!content) return;
     setSaving(true);
@@ -105,6 +105,7 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
   }
 
   async function handleDelete(id) {
+    if (!comments) return;
     setDeleting(true);
     setError('');
     const res = await api('/comments/delete.php', { method: 'DELETE', body: { id } });
@@ -147,10 +148,10 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
                     </button>
                   )}
                   {c.mine && (
-                    <>
-                      <button type="button" className={styles.linkBtn} onClick={() => startEdit(c)}>Edit</button>
-                      <button type="button" className={`${styles.linkBtn} ${styles.danger}`} onClick={() => setConfirmId(c.id)}>Delete</button>
-                    </>
+                    <button type="button" className={styles.linkBtn} onClick={() => startEdit(c)}>Edit</button>
+                  )}
+                  {(c.can_delete || c.mine) && (
+                    <button type="button" className={`${styles.linkBtn} ${styles.danger}`} onClick={() => setConfirmId(c.id)}>Delete</button>
                   )}
                 </>
               )}
@@ -188,11 +189,11 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
   return (
     <section className={styles.wrap} aria-label="Comments">
       <h3 className={styles.title}>
-        {loaded ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'}
+        {comments ? `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}` : 'Comments'}
       </h3>
 
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {!loaded && <p className={styles.loading}>Loading comments...</p>}
+      {!comments && !error && <p className={styles.loading}>Loading comments...</p>}
       {comments && top.length === 0 && <p className={styles.empty}>No comments yet. Be the first to reply.</p>}
 
       {top.length > 0 && (
@@ -240,20 +241,22 @@ export default function Comments({ postId, role = 'student', onCountChange }) {
         </ul>
       )}
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <textarea
-          aria-label="Write a comment"
-          placeholder="Write a comment"
-          maxLength={MAX}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className={styles.formRow}>
-          <span className={styles.count}>{text.length} / {MAX}</span>
-          <button className={styles.submit} type="submit" disabled={posting}>{posting ? 'Posting...' : 'Post comment'}</button>
-        </div>
-        {formError && <p className={styles.error} role="alert">{formError}</p>}
-      </form>
+      {comments && (
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <textarea
+            aria-label="Write a comment"
+            placeholder="Write a comment"
+            maxLength={MAX}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className={styles.formRow}>
+            <span className={styles.count}>{text.length} / {MAX}</span>
+            <button className={styles.submit} type="submit" disabled={posting}>{posting ? 'Posting...' : 'Post comment'}</button>
+          </div>
+          {formError && <p className={styles.error} role="alert">{formError}</p>}
+        </form>
+      )}
     </section>
   );
 }

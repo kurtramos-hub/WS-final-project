@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AuthShell from '../components/AuthShell';
+import PasswordInput from '../components/PasswordInput';
 import { api } from '../lib/api';
 
 export default function RegisterPage() {
@@ -51,7 +52,11 @@ export default function RegisterPage() {
   const field = (name, label, type = 'text', autoComplete) => (
     <div className={`field ${errors[name] ? 'invalid' : ''}`}>
       <label htmlFor={name}>{label}</label>
-      <input id={name} name={name} type={type} autoComplete={autoComplete} value={form[name]} onChange={update} />
+      {type === 'password' ? (
+        <PasswordInput id={name} name={name} autoComplete={autoComplete} value={form[name]} onChange={update} />
+      ) : (
+        <input id={name} name={name} type={type} autoComplete={autoComplete} value={form[name]} onChange={update} />
+      )}
       {errors[name] && <p className="field-error">{errors[name]}</p>}
     </div>
   );

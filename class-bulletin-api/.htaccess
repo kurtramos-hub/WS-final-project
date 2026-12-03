@@ -2,7 +2,7 @@
 Options -Indexes
 ServerSignature Off
 
-<FilesMatch "^(helpers|cors|avatar_helpers|announcement_helpers)\.php$">
+<FilesMatch "^(helpers|cors|avatar_helpers|announcement_helpers|mail_helpers)\.php$">
     Require all denied
 </FilesMatch>
 

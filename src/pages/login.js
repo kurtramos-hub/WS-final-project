@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AuthShell from '../components/AuthShell';
+import PasswordInput from '../components/PasswordInput';
 import { api } from '../lib/api';
 
 export default function LoginPage() {
@@ -57,9 +58,13 @@ export default function LoginPage() {
 
         <div className={`field ${errors.password ? 'invalid' : ''}`}>
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" value={form.password} onChange={update} />
+          <PasswordInput id="password" name="password" autoComplete="current-password" value={form.password} onChange={update} />
           {errors.password && <p className="field-error">{errors.password}</p>}
         </div>
+
+        <p style={{ margin: '-0.4rem 0 1.1rem', textAlign: 'right', fontSize: '0.9rem' }}>
+          <Link href="/forgot-password" style={{ color: 'var(--board)', fontWeight: 600 }}>Forgot password?</Link>
+        </p>
 
         <button className="btn" type="submit" disabled={loading}>{loading ? 'Logging in...' : 'Log in'}</button>
       </form>

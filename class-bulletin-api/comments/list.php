@@ -11,9 +11,10 @@ $postId = read_post_id($_GET);
 
 $stmt = get_db()->prepare(
     'SELECT c.id, c.parent_id, c.user_id, c.comment AS content, c.created_at,
-            u.name AS author, u.role, u.avatar
+            u.name AS author, u.role, u.avatar, a.author_id AS post_author
      FROM comments c
      JOIN users u ON u.id = c.user_id
+     JOIN announcements a ON a.id = c.announcement_id
      WHERE c.announcement_id = :post_id
      ORDER BY c.created_at ASC, c.id ASC'
 );
