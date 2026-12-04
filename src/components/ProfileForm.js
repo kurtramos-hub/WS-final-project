@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { getCurrentUser } from '../lib/currentUser';
 import Avatar from './Avatar';
 import PasswordInput from './PasswordInput';
 import styles from '../styles/Profile.module.css';
@@ -61,7 +62,8 @@ function Field({ id, label, type = 'text', value, onChange, error, hint, autoCom
 // The profile page body. Used by the admin and the student profile pages.
 export default function ProfileForm() {
   const fileRef = useRef(null);
-  const [user, setUser] = useState(null);
+  const known = getCurrentUser(); // already loaded by the header, so the page can show at once
+  const [user, setUser] = useState(known);
   const [loadError, setLoadError] = useState('');
 
   // Photo
@@ -70,7 +72,7 @@ export default function ProfileForm() {
   const [uploading, setUploading] = useState(false);
 
   // Name and email
-  const [details, setDetails] = useState({ name: '', email: '', current: '' });
+  const [details, setDetails] = useState({ name: known ? known.name : '', email: known ? known.email : '', current: '' });
   const [detailsErrors, setDetailsErrors] = useState({});
   const [detailsMsg, setDetailsMsg] = useState('');
   const [detailsError, setDetailsError] = useState('');
@@ -84,12 +86,14 @@ export default function ProfileForm() {
   const [savingPw, setSavingPw] = useState(false);
 
   useEffect(() => {
+    if (known) return; // nothing to wait for
     api('/auth/me.php').then((res) => {
       if (res.ok) {
         setUser(res.data.user);
         setDetails({ name: res.data.user.name, email: res.data.user.email, current: '' });
       } else setLoadError(res.data.error || 'Could not load your profile.');
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ---------- Photo ----------

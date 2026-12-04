@@ -7,15 +7,25 @@ require_once __DIR__ . '/../avatar_helpers.php';
 
 require_method('GET');
 
-// Also ends sessions that are expired or whose account no longer exists.
-$session = current_session_user();
-if ($session === null) {
+// Checks the session (logged in, not idle, not too old) without asking the database.
+$id = session_alive();
+if ($id === null) {
     json_response(401, ['error' => 'Not logged in.']);
 }
 
+// One query gives the database check and everything this page needs.
 $stmt = get_db()->prepare('SELECT id, name, email, role, avatar FROM users WHERE id = :id');
-$stmt->execute([':id' => $session['id']]);
+$stmt->execute([':id' => $id]);
 $row = $stmt->fetch();
+
+if (!$row) {
+    end_session(); // the account no longer exists
+    json_response(401, ['error' => 'Not logged in.']);
+}
+
+$_SESSION['name']       = $row['name'];
+$_SESSION['role']       = $row['role'];
+$_SESSION['checked_at'] = time();
 
 json_response(200, [
     'user' => [

@@ -56,6 +56,7 @@ function begin_user_session(int $id, string $name, string $role): void
     $_SESSION['role']        = $role;
     $_SESSION['created_at']  = time();
     $_SESSION['last_active'] = time();
+    $_SESSION['checked_at']  = time();
 }
 
 // Ends the session completely, including the cookie in the browser.
@@ -69,10 +70,14 @@ function end_session(): void
     session_destroy();
 }
 
-// Returns the logged-in person, or null. Also ends sessions that are too old or idle,
-// and checks the database again, so a deleted account cannot keep using an old session.
+// The database is asked about the person again only once a minute.
+// (Asking on every request made the pages slow, because the database is far away.)
+const SESSION_RECHECK_SECONDS = 60;
+
+// Checks the session itself, without the database: someone is logged in, and the session
+// is not idle or too old. Returns the user id, or null. Old sessions are ended here.
 // $touch = false: this request does not count as activity (used by the background notification check).
-function current_session_user(bool $touch = true): ?array
+function session_alive(bool $touch = true): ?int
 {
     start_secure_session();
     if (empty($_SESSION['user_id'])) {
@@ -87,20 +92,35 @@ function current_session_user(bool $touch = true): ?array
         return null;
     }
 
-    $stmt = get_db()->prepare('SELECT id, name, role FROM users WHERE id = :id');
-    $stmt->execute([':id' => (int) $_SESSION['user_id']]);
-    $row = $stmt->fetch();
-    if (!$row) {
-        end_session();
+    $_SESSION['created_at']  = $created;
+    $_SESSION['last_active'] = $touch ? $now : $last;
+    return (int) $_SESSION['user_id'];
+}
+
+// Returns the logged-in person, or null. At most once a minute it checks the database again,
+// so a deleted account cannot keep using an old session for long.
+function current_session_user(bool $touch = true): ?array
+{
+    $id = session_alive($touch);
+    if ($id === null) {
         return null;
     }
 
-    $_SESSION['created_at']  = $created;
-    $_SESSION['last_active'] = $touch ? $now : $last;
-    $_SESSION['name']        = $row['name'];
-    $_SESSION['role']        = $row['role'];
+    $now = time();
+    if ($now - (int) ($_SESSION['checked_at'] ?? 0) > SESSION_RECHECK_SECONDS) {
+        $stmt = get_db()->prepare('SELECT id, name, role FROM users WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            end_session();
+            return null;
+        }
+        $_SESSION['name']       = $row['name'];
+        $_SESSION['role']       = $row['role'];
+        $_SESSION['checked_at'] = $now;
+    }
 
-    return ['id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role']];
+    return ['id' => $id, 'name' => $_SESSION['name'], 'role' => $_SESSION['role']];
 }
 
 // Stops the request unless someone is logged in. Returns the session user.

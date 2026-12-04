@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { api } from '../lib/api';
+import { getCurrentUser, setCurrentUser } from '../lib/currentUser';
 import AppHeader from './AppHeader';
 import ConfirmDialog from './ConfirmDialog';
 import styles from '../styles/Admin.module.css';
@@ -9,7 +10,11 @@ import styles from '../styles/Admin.module.css';
 // Wraps every admin page. Redirects anyone who is not a logged-in admin.
 export default function AdminLayout({ children }) {
   const router = useRouter();
-  const [user, setUser] = useState(null);
+  // If we already know the admin, show the page immediately and check again in the background.
+  const [user, setUser] = useState(() => {
+    const known = getCurrentUser();
+    return known && known.role === 'admin' ? known : null;
+  });
   const [problem, setProblem] = useState('');
   const [askLogout, setAskLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -17,9 +22,14 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     api('/auth/me.php').then((res) => {
       if (res.status === 0) setProblem(res.data.error);
-      else if (!res.ok) router.replace('/login');
-      else if (res.data.user.role !== 'admin') router.replace('/');
-      else setUser(res.data.user);
+      else if (!res.ok) {
+        setCurrentUser(null);
+        router.replace('/login');
+      } else if (res.data.user.role !== 'admin') router.replace('/');
+      else {
+        setCurrentUser(res.data.user);
+        setUser(res.data.user);
+      }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -28,7 +38,10 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     function refresh() {
       api('/auth/me.php').then((res) => {
-        if (res.ok) setUser(res.data.user);
+        if (res.ok) {
+          setCurrentUser(res.data.user);
+          setUser(res.data.user);
+        }
       });
     }
     window.addEventListener('profile-updated', refresh);
@@ -38,6 +51,7 @@ export default function AdminLayout({ children }) {
   async function logout() {
     setLoggingOut(true);
     await api('/auth/logout.php', { method: 'POST' });
+    setCurrentUser(null);
     router.replace('/login');
   }
 

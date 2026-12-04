@@ -5,15 +5,14 @@ import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
 import styles from '../styles/AppHeader.module.css';
 
+// The profile page is in the account menu (click your picture), not in this bar.
 const LINKS = {
   student: [
     { href: '/student', label: 'Announcements' },
-    { href: '/student/profile', label: 'Profile' },
   ],
   admin: [
     { href: '/admin', label: 'Announcements' },
     { href: '/admin/new', label: 'New announcement' },
-    { href: '/admin/profile', label: 'Profile' },
   ],
 };
 
