@@ -5,5 +5,5 @@ return [
     'port' => '5432',
     'name' => 'neondb',
     'user' => 'neondb_owner',
-    'pass' => 'npg_W0yT9aXfnmZC',
+    'pass' => 'npg_ckOG0dSbxKR3',
 ];
