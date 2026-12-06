@@ -41,8 +41,12 @@ function clean_link_input(array $data): ?string
     return $link;
 }
 
+// The time zone used to decide what "today" is.
+const APP_TIMEZONE = 'Asia/Manila';
+
 // Checks the due date (YYYY-MM-DD). Returns null when there is none.
-function clean_due_date(array $data): ?string
+// A date before today is not allowed. When editing, keeping the date that is already saved ($existing) is fine.
+function clean_due_date(array $data, ?string $existing = null): ?string
 {
     $raw = $data['due_date'] ?? null;
     $value = is_string($raw) ? trim($raw) : '';
@@ -53,6 +57,12 @@ function clean_due_date(array $data): ?string
         || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])
         || (int) $m[1] < 2000 || (int) $m[1] > 2100) {
         $msg = 'Choose a valid date.';
+        json_response(422, ['error' => 'Please fix the highlighted fields.', 'fields' => ['due_date' => $msg]]);
+    }
+
+    $today = (new DateTimeImmutable('now', new DateTimeZone(APP_TIMEZONE)))->format('Y-m-d');
+    if ($value < $today && $value !== $existing) {
+        $msg = 'The due date cannot be in the past. Choose today or a later date.';
         json_response(422, ['error' => 'Please fix the highlighted fields.', 'fields' => ['due_date' => $msg]]);
     }
     return $value;

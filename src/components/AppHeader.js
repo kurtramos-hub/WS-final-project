@@ -17,6 +17,7 @@ const LINKS = {
 };
 
 // The top bar for both sides. role: 'student' or 'admin'. onLogout opens the "Log out?" question.
+// Left: the name. Middle: the links. Right: the bell and the account menu.
 export default function AppHeader({ role, user, onLogout }) {
   const router = useRouter();
   const links = LINKS[role] || LINKS.student;
@@ -25,6 +26,7 @@ export default function AppHeader({ role, user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false); // the person menu
   const [navOpen, setNavOpen] = useState(false);   // the links menu on small screens
   const leftRef = useRef(null);
+  const navRef = useRef(null);
   const userRef = useRef(null);
 
   // Close both menus when the page changes.
@@ -38,7 +40,9 @@ export default function AppHeader({ role, user, onLogout }) {
     if (!menuOpen && !navOpen) return undefined;
     function onDown(e) {
       if (menuOpen && userRef.current && !userRef.current.contains(e.target)) setMenuOpen(false);
-      if (navOpen && leftRef.current && !leftRef.current.contains(e.target)) setNavOpen(false);
+      const insideLinks = (leftRef.current && leftRef.current.contains(e.target))
+        || (navRef.current && navRef.current.contains(e.target));
+      if (navOpen && !insideLinks) setNavOpen(false);
     }
     function onKey(e) {
       if (e.key === 'Escape') {
@@ -75,23 +79,28 @@ export default function AppHeader({ role, user, onLogout }) {
           <Link href={links[0].href} className={styles.brand}>
             Class Bulletin <span className={styles.role}>{role === 'admin' ? 'Admin' : 'Student'}</span>
           </Link>
-
-          <nav id="main-nav" aria-label="Main" className={`${styles.nav} ${navOpen ? styles.navOpen : ''}`}>
-            {links.map((l) => {
-              const active = router.pathname === l.href;
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`${styles.link} ${active ? styles.active : ''}`}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
-          </nav>
         </div>
+
+        <nav
+          id="main-nav"
+          ref={navRef}
+          aria-label="Main"
+          className={`${styles.nav} ${navOpen ? styles.navOpen : ''}`}
+        >
+          {links.map((l) => {
+            const active = router.pathname === l.href;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`${styles.link} ${active ? styles.active : ''}`}
+                aria-current={active ? 'page' : undefined}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+        </nav>
 
         <div className={styles.right}>
           <NotificationBell role={role} />

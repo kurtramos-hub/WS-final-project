@@ -11,7 +11,6 @@ $data      = read_json();
 $id        = read_id($data);
 $clean     = clean_post_input($data);
 $link      = clean_link_input($data);
-$due       = clean_due_date($data);
 $newImages = read_new_images($data);
 $keep      = read_kept_images($data);
 
@@ -21,17 +20,20 @@ if (count($keep) + count($newImages) > MAX_POST_IMAGES) {
 
 $db = get_db();
 
-$find = $db->prepare('SELECT author_id FROM announcements WHERE id = :id');
+$find = $db->prepare('SELECT author_id, due_date FROM announcements WHERE id = :id');
 $find->execute([':id' => $id]);
-$authorId = $find->fetchColumn();
+$current = $find->fetch();
 
-if ($authorId === false) {
+if (!$current) {
     json_response(404, ['error' => 'Announcement not found.']);
 }
 // Only the admin who posted it can edit it.
-if ((int) $authorId !== $user['id']) {
+if ((int) $current['author_id'] !== $user['id']) {
     json_response(403, ['error' => 'You can only edit your own announcements.']);
 }
+
+// The due date cannot be in the past (the date that is already saved may stay).
+$due = clean_due_date($data, $current['due_date']);
 
 // The photos this announcement has now.
 $cur = $db->prepare('SELECT id, filename FROM announcement_images WHERE announcement_id = :id');

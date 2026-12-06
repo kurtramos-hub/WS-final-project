@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from '../styles/Admin.module.css';
 import extra from '../styles/AnnouncementFormExtras.module.css';
+import { todayKey } from '../lib/dueDate';
 
 export const CATEGORIES = ['Academic', 'Events', 'Deadlines', 'Urgent', 'General'];
 
@@ -38,6 +39,8 @@ function shrinkImage(file, maxSide = 1280) {
 // initial can have: title, category, content, link_url and images (the photos already saved).
 export default function AnnouncementForm({ initial, submitLabel, onSubmit }) {
   const { images: savedImages = [], ...savedFields } = initial || {};
+  const today = todayKey();                           // for example 2026-12-06
+  const savedDue = (initial && initial.due_date) || ''; // a date that was already saved may stay
 
   const [form, setForm] = useState({ title: '', category: 'General', content: '', link_url: '', due_date: '', ...savedFields });
   // Photos: old ones have an id and a url, new ones have the picture data.
@@ -61,7 +64,11 @@ export default function AnnouncementForm({ initial, submitLabel, onSubmit }) {
     if (title.length < 3 || title.length > 200) e.title = 'Title must be 3 to 200 characters.';
     if (content.length < 5 || content.length > 5000) e.content = 'Content must be 5 to 5000 characters.';
     if (!CATEGORIES.includes(form.category)) e.category = 'Choose a valid category.';
-    if (form.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(form.due_date)) e.due_date = 'Choose a valid date.';
+    if (form.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(form.due_date)) {
+      e.due_date = 'Choose a valid date.';
+    } else if (form.due_date && form.due_date < today && form.due_date !== savedDue) {
+      e.due_date = 'The due date cannot be in the past. Choose today or a later date.';
+    }
     if (link && (!/^https?:\/\/\S+\.\S+$/i.test(link) || link.length > 500)) {
       e.link_url = 'Enter a full link that starts with http:// or https://.';
     }
@@ -151,9 +158,9 @@ export default function AnnouncementForm({ initial, submitLabel, onSubmit }) {
 
       <div className={`${styles.field} ${errors.due_date ? styles.invalid : ''}`}>
         <label htmlFor="due_date">Due date or event date (optional)</label>
-        <input id="due_date" name="due_date" type="date" value={form.due_date || ''} onChange={update} />
+        <input id="due_date" name="due_date" type="date" min={today} value={form.due_date || ''} onChange={update} />
         <p className={styles.hint}>
-          Students will see a reminder such as &quot;Due in 3 days&quot;. If there is a time, write it in the announcement.
+          Students will see a reminder such as &quot;Due in 3 days&quot;. Today or a later date only. If there is a time, write it in the announcement.
         </p>
         {form.due_date && (
           <button type="button" className={styles.secondary} onClick={() => setForm({ ...form, due_date: '' })}>
