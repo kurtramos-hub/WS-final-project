@@ -9,6 +9,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <main className="shell">
       <aside className="board" aria-hidden="true">
+        <p className="board-brand">Echora</p>
         <h2 className="board-title">Class Bulletin</h2>
         <div className="notices">
           {notices.map((n) => (

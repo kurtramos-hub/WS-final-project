@@ -34,10 +34,25 @@ body {
   display: flex; flex-direction: column; justify-content: center; gap: 2rem;
   align-items: center;
 }
+.board-brand {
+  margin: 0 0 -1.4rem;
+  padding-left: 0.2em; /* balances the letter spacing so it stays centered */
+  text-align: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.6rem, 5.5vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f4f2ec;
+}
 .board-title {
   font-family: var(--font-display), sans-serif;
-  font-size: clamp(2rem, 4vw, 3rem);
-  color: #fff; margin: 0; letter-spacing: -0.02em;
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  font-weight: 500;
+  color: rgba(244, 242, 236, 0.85);
+  margin: 0;
+  letter-spacing: 0;
   text-align: center;
 }
 .notices { display: grid; gap: 1.25rem; max-width: 26rem; width: 100%; }

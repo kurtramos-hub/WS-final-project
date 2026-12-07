@@ -77,6 +77,19 @@ export default function AppHeader({ role, user, onLogout }) {
           </button>
 
           <Link href={links[0].href} className={styles.brand}>
+            <span
+              style={{
+                fontWeight: 800,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                whiteSpace: 'nowrap',
+                marginRight: '0.65rem',
+                paddingRight: '0.75rem',
+                borderRight: '1px solid rgba(244, 242, 236, 0.4)',
+              }}
+            >
+              Echora
+            </span>
             Class Bulletin <span className={styles.role}>{role === 'admin' ? 'Admin' : 'Student'}</span>
           </Link>
         </div>

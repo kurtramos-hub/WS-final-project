@@ -1,1 +1,2 @@
 [2026-12-03 10:20:32] wayne@gmail.com http://localhost:3000/reset-password?token=bfd9104ad75c609d381f4b67f8fb5f8ed4e2db80fb228cfb73879a2f4ddfaa95
+[2026-12-06 14:39:08] rkurt3574@gmail.com http://localhost:3000/reset-password?token=ffb0d78b3174b4a10b25b0872f689ce25a925fef2c4c2fa168842258a7fa283d [email not sent: Could not connect to smtp.gmail.com:465 ()]
